@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PPM · peaks per minute</title>
+  <meta name="description" content="Mide los picos por minuto de un sonido repetitivo y descubre canciones a ese ritmo.">
+  <meta name="theme-color" content="#F6F4FF">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="PPM">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <!-- Cabecera -->
+    <header class="topbar" id="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 84 66" aria-hidden="true"><rect x="0" y="34" width="22" height="32" rx="11" fill="#FF8FB1"/><rect x="31" y="0" width="22" height="66" rx="11" fill="#5A3BD1"/><rect x="62" y="18" width="22" height="48" rx="11" fill="#5A3BD1"/></svg>
+        <span class="brand-name">ppm</span>
+      </div>
+      <button class="icon-btn" id="btn-settings" aria-label="Ajustes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+      </button>
+    </header>
+
+    <!-- Menú superior -->
+    <nav class="tabs" id="tabs" aria-label="Secciones">
+      <button class="tab" data-view="medir">Medir</button>
+      <button class="tab" data-view="tap">Tap</button>
+      <button class="tab" data-view="historial">Historial</button>
+      <button class="tab" data-view="canciones">Canciones</button>
+    </nav>
+
+    <main>
+      <!-- MEDIR -->
+      <section class="view" id="view-medir" aria-labelledby="t-medir">
+        <h1 class="sr-only" id="t-medir">Medir con el micrófono</h1>
+        <div class="readout">
+          <p class="status" id="mic-status">Pulsa el botón y haz palmas o golpes</p>
+          <p class="big"><span class="big-num" id="mic-ppm">--</span><span class="big-unit">PPM</span></p>
+        </div>
+        <div class="card wave-card">
+          <div class="row-between small strong muted">
+            <span id="mic-peaks">Picos detectados: 0</span><span>Nivel en vivo</span>
+          </div>
+          <canvas id="wave" class="wave" aria-hidden="true"></canvas>
+          <div class="progress"><div class="progress-bar" id="mic-progress"></div></div>
+        </div>
+        <div class="card alert" id="mic-error" hidden>
+          <p class="strong" id="mic-error-title">No he detectado un ritmo claro</p>
+          <p class="muted small" id="mic-error-text">Acerca el móvil al sonido, busca un sitio con menos ruido o prueba el modo Tap.</p>
+          <div class="row gap">
+            <button class="btn btn-outline" data-go="tap">Probar Tap</button>
+          </div>
+        </div>
+        <div class="spacer"></div>
+        <div class="listen-wrap">
+          <button class="listen-btn" id="btn-listen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            <span id="btn-listen-label">Escuchar 5 s</span>
+          </button>
+          <p class="muted small center">Haz palmas o golpes cerca del micrófono</p>
+        </div>
+      </section>
+
+      <!-- TAP -->
+      <section class="view" id="view-tap" aria-labelledby="t-tap" hidden>
+        <h1 class="sr-only" id="t-tap">Modo tap</h1>
+        <div class="readout">
+          <p class="status" id="tap-status">Toca el círculo al ritmo</p>
+          <p class="big"><span class="big-num" id="tap-ppm">--</span><span class="big-unit">PPM</span></p>
+          <p class="muted small strong" id="tap-count">0 toques</p>
+          <div class="progress wide"><div class="progress-bar" id="tap-progress"></div></div>
+        </div>
+        <div class="tap-wrap">
+          <button class="tap-pad" id="tap-pad" aria-label="Toca al ritmo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v6M13 10a2 2 0 0 1 4 0v4a6 6 0 0 1-12 0v-2a2 2 0 0 1 4 0"/></svg>
+            <span>Toca al ritmo</span>
+          </button>
+        </div>
+        <p class="muted small center">La cuenta atrás de 5 s empieza con el primer toque</p>
+      </section>
+
+      <!-- RESULTADO -->
+      <section class="view" id="view-resultado" aria-labelledby="t-res" hidden>
+        <div class="card result-card">
+          <div>
+            <h1 class="ok-title" id="t-res">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
+              Medición completada
+            </h1>
+            <p class="muted small" id="res-meta">Micrófono · 5 s · 0 picos</p>
+          </div>
+          <p class="mid"><span class="mid-num" id="res-ppm">--</span><span class="mid-unit">PPM</span></p>
+        </div>
+        <div class="field">
+          <label for="res-label" class="strong">Etiqueta <span class="muted normal">(opcional)</span></label>
+          <input id="res-label" type="text" maxlength="40" placeholder="Ej. correr, clase de baile…" autocomplete="off">
+        </div>
+        <div class="songs-block">
+          <div class="row-between">
+            <h2 class="h2" id="res-songs-title">Canciones sugeridas</h2>
+            <button class="link-btn" id="res-all-songs">Ver todas</button>
+          </div>
+          <ul class="list" id="res-songs"></ul>
+        </div>
+        <div class="spacer"></div>
+        <div class="stack">
+          <button class="btn btn-primary btn-lg" id="res-save">Guardar en el historial</button>
+          <div class="row gap">
+            <button class="btn btn-outline" id="res-repeat">Repetir</button>
+            <button class="btn btn-ghost" id="res-discard">Descartar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORIAL -->
+      <section class="view" id="view-historial" aria-labelledby="t-hist" hidden>
+        <h1 class="sr-only" id="t-hist">Historial</h1>
+        <div class="summary" id="hist-summary">
+          <div><span>Media</span><strong id="sum-avg">--</strong></div>
+          <div><span>Máximo</span><strong id="sum-max">--</strong></div>
+          <div><span>Mínimo</span><strong id="sum-min">--</strong></div>
+        </div>
+        <div class="chips" id="hist-chips" role="group" aria-label="Filtrar por etiqueta"></div>
+        <ul class="list" id="hist-list"></ul>
+        <div class="empty" id="hist-empty" hidden>
+          <p class="strong">Aún no hay mediciones guardadas</p>
+          <p class="muted small">Mide un ritmo y pulsa «Guardar en el historial».</p>
+          <button class="btn btn-primary" data-go="medir">Medir ahora</button>
+        </div>
+      </section>
+
+      <!-- CANCIONES -->
+      <section class="view" id="view-canciones" aria-labelledby="t-songs" hidden>
+        <h1 class="sr-only" id="t-songs">Canciones</h1>
+        <div class="card songs-head" id="songs-head">
+          <div>
+            <p class="muted small strong" id="songs-from">Última medición</p>
+            <p class="strong" id="songs-range">De -- a -- PPM</p>
+          </div>
+          <p class="mid"><span class="mid-num small-num" id="songs-ppm">--</span><span class="mid-unit">PPM</span></p>
+        </div>
+        <div class="chips" id="songs-chips" role="group" aria-label="Filtrar por género"></div>
+        <ul class="list" id="songs-list"></ul>
+        <div class="empty" id="songs-empty" hidden>
+          <p class="strong" id="songs-empty-title">No hay canciones en este rango</p>
+          <p class="muted small" id="songs-empty-text">Puedes añadir más canciones en el archivo songs.js.</p>
+          <button class="btn btn-primary" data-go="medir" id="songs-empty-btn" hidden>Medir ahora</button>
+        </div>
+      </section>
+
+      <!-- AJUSTES -->
+      <section class="view" id="view-ajustes" aria-labelledby="t-ajustes" hidden>
+        <div class="settings-head">
+          <button class="icon-btn" id="btn-back" aria-label="Volver">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <h1 class="h1" id="t-ajustes">Ajustes</h1>
+        </div>
+        <h2 class="section-label">Micrófono</h2>
+        <div class="card stack">
+          <div class="row-between gap">
+            <div>
+              <p class="strong" id="lbl-auto">Sensibilidad automática</p>
+              <p class="muted small">Se adapta al ruido de fondo</p>
+            </div>
+            <button class="switch" id="sw-auto" role="switch" aria-checked="true" aria-labelledby="lbl-auto"><span></span></button>
+          </div>
+          <hr>
+          <div class="stack tight" id="fine-wrap">
+            <label for="sens" class="strong">Ajuste fino</label>
+            <input id="sens" type="range" min="-5" max="5" step="1" value="0">
+            <div class="row-between small strong muted"><span>Menos sensible</span><span>Más sensible</span></div>
+            <p class="muted small" id="fine-hint">Desactiva la sensibilidad automática para usar el ajuste fino.</p>
+          </div>
+        </div>
+        <h2 class="section-label">Ayuda</h2>
+        <div class="card stack">
+          <div>
+            <p class="strong">¿Qué son los PPM?</p>
+            <p class="muted small lh">Picos por minuto: cuántas veces se repite un sonido fuerte en un minuto. La app escucha 5 segundos, cuenta los picos y calcula el ritmo.</p>
+          </div>
+          <hr>
+          <div>
+            <p class="strong">Consejos para medir bien</p>
+            <ul class="tips">
+              <li>Acerca el móvil a la fuente del sonido.</li>
+              <li>Busca un sitio con poco ruido de fondo.</li>
+              <li>Si falla, prueba el modo Tap o sube la sensibilidad.</li>
+            </ul>
+          </div>
+          <hr>
+          <div>
+            <p class="strong">Instalar la app</p>
+            <p class="muted small lh" id="install-text">En Android, abre el menú de Chrome y pulsa «Instalar app». En iPhone, pulsa Compartir en Safari y luego «Añadir a pantalla de inicio».</p>
+            <button class="btn btn-primary" id="btn-install" hidden>Instalar PPM</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="songs.js"></script>
+  <script src="detector.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
